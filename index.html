@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SA-MP HELPER SSRP</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=JetBrains+Mono:wght@400;700&family=Oswald:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <style>
+        :root {
+            --bg-deep: #020202;
+            --bg-surface: #0a0a0a;
+            --accent: #ff6183;
+            --accent-glow: rgba(250, 107, 138, 0.973);
+            --text-main: #ffffff;
+            --text-muted: #888888;
+            --border: rgba(255,255,255,0.08);
+            
+            --font-head: 'Oswald', sans-serif;
+            --font-body: 'Inter', sans-serif;
+            --font-tech: 'JetBrains Mono', monospace;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; cursor: none; }
+        
+        body {
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            font-family: var(--font-body);
+            overflow-x: hidden;
+        }
+
+        .bg-grid {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            opacity: 0.6;
+            animation: gridPan 60s linear infinite;
+        }
+        @keyframes gridPan { 0% { background-position: 0 0; } 100% { background-position: 50px 50px; } }
+
+        ::selection { background: var(--accent); color: #fff; }
+
+        .cursor-dot { width: 6px; height: 6px; background: var(--accent); position: fixed; border-radius: 50%; pointer-events: none; z-index: 9999; transform: translate(-50%, -50%); transition: opacity 0.3s; }
+        .cursor-circle { width: 40px; height: 40px; border: 1px solid rgba(255,255,255,0.3); position: fixed; border-radius: 50%; pointer-events: none; z-index: 9999; transform: translate(-50%, -50%); transition: width 0.2s, height 0.2s, border-color 0.2s, background 0.2s; }
+        .cursor-tooltip {
+            position: fixed; pointer-events: none; z-index: 10000;
+            background: rgba(255,255,255,0.9); color: #000;
+            padding: 4px 8px; border-radius: 2px;
+            font-family: var(--font-tech); font-size: 10px; font-weight: 700;
+            opacity: 0; transform: translate(20px, 20px); transition: opacity 0.2s;
+        }
+        .cursor-tooltip.active { opacity: 1; }
+
+        .loader-overlay { position: fixed; inset: 0; background: #000; z-index: 20000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .loader-text { font-family: var(--font-head); font-size: 60px; font-weight: 700; margin-bottom: 10px; }
+        .loader-bar { width: 300px; height: 2px; background: #222; position: relative; margin-top: 20px; }
+        .loader-fill { height: 100%; width: 0%; background: var(--accent); position: absolute; box-shadow: 0 0 20px var(--accent); }
+        
+        .layer-terminal { position: fixed; inset: 0; background: #000; z-index: 20002; display: none; padding: 40px; font-family: var(--font-tech); color: #00ff41; }
+        .layer-preflight { position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 20001; display: none; flex-direction: column; align-items: center; justify-content: center; backdrop-filter: blur(10px); }
+        .spinner { width: 40px; height: 40px; border: 2px solid #333; border-top: 2px solid var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 20px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .container { max-width: 1240px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 2; }
+        .text-center { text-align: center; }
+        .text-crimson { color: var(--accent); text-shadow: 0 0 30px var(--accent-glow); }
+        .section-title { font-family: var(--font-head); font-size: 48px; text-transform: uppercase; text-align: center; margin-bottom: 60px; }
+
+        .hero { 
+            min-height: 100vh; display: flex; flex-direction: column; justify-content: center; 
+            padding: 150px 0 100px; position: relative; overflow: hidden;
+        }
+        .hero-glow-center { 
+            position: absolute; width: 800px; height: 800px; 
+            background: radial-gradient(circle, rgba(225,29,72,0.12) 0%, transparent 60%); 
+            top: 50%; left: 50%; transform: translate(-50%, -50%); 
+            pointer-events: none; filter: blur(80px); z-index: 0;
+        }
+
+        .brand-tag { 
+            border: 1px solid var(--border); padding: 8px 16px; border-radius: 50px; 
+            font-family: var(--font-tech); font-size: 11px; letter-spacing: 2px; 
+            background: rgba(0,0,0,0.5); backdrop-filter: blur(5px); display: inline-block; margin-bottom: 30px; 
+        }
+
+        h1 { 
+            font-family: var(--font-head); font-size: clamp(3.5rem, 8vw, 7rem); 
+            line-height: 0.9; text-transform: uppercase; margin-bottom: 30px; 
+            position: relative; z-index: 2; color: #fff;
+        }
+        
+        .hero-sub { 
+            font-size: 1.1rem; color: var(--text-muted); max-width: 600px; 
+            margin: 0 auto 60px; line-height: 1.6; position: relative; z-index: 2;
+        }
+
+        .platform-wrapper { 
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); 
+            gap: 30px; max-width: 900px; margin: 0 auto; perspective: 1000px; z-index: 2; position: relative;
+        }
+        .plat-card { 
+            background: rgba(15,15,15,0.8); border: 1px solid var(--border); 
+            border-radius: 20px; padding: 40px; text-align: left; 
+            position: relative; overflow: hidden; backdrop-filter: blur(10px); 
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            transform-style: preserve-3d; 
+        }
+        .plat-card:hover { border-color: rgba(255,255,255,0.3); transform: translateY(-10px) rotateX(5deg); }
+        .plat-icon { width: 60px; height: 60px; background: #111; border: 1px solid var(--border); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; transition: 0.3s; }
+        .plat-card:hover .plat-icon { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 30px var(--accent-glow); }
+        .plat-icon svg { width: 30px; fill: white; }
+
+        .btn-action { 
+            width: 100%; padding: 15px; margin-top: 25px; 
+            background: transparent; border: 1px solid var(--border); 
+            color: #fff; font-family: var(--font-tech); font-weight: 700; font-size: 12px; 
+            text-transform: uppercase; letter-spacing: 1px; 
+            display: flex; align-items: center; justify-content: center; gap: 10px; 
+            transition: 0.3s; position: relative; overflow: hidden; cursor: pointer;
+        }
+        .btn-action::before { 
+            content: ''; position: absolute; top:0; left:0; width:0%; height:100%; 
+            background: var(--accent); z-index: -1; transition: width 0.3s ease; 
+        }
+        .btn-action:hover::before { width: 100%; }
+        .btn-action:hover { border-color: var(--accent); }
+
+        .marquee-strip { 
+            background: #000; padding: 30px 0; 
+            border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); 
+            overflow: hidden; white-space: nowrap; position: relative; z-index: 5; margin-bottom: 100px;
+        }
+        .marquee-content { display: inline-flex; animation: scroll 30s linear infinite; }
+        .marquee-txt { 
+            font-family: var(--font-head); font-size: 48px; font-weight: 700; margin: 0 50px; 
+            color: #fff; text-transform: uppercase; letter-spacing: 2px;
+        }
+        .marquee-txt span { color: var(--accent); margin-left: 20px; }
+        @keyframes scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+        .features-sec { padding: 50px 0 150px; }
+        
+        .sys-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        
+        .sys-card {
+            background: rgba(255,255,255,0.02); border: 1px solid var(--border);
+            padding: 30px; position: relative; overflow: hidden;
+            transition: 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94); 
+            display: flex; flex-direction: column; align-items: flex-start;
+            height: 100px;
+        }
+        
+        .sys-card:hover { 
+            height: 200px;
+            background: rgba(255,255,255,0.05); border-color: var(--accent); 
+            box-shadow: 0 10px 40px -10px rgba(0,0,0,0.5);
+        }
+        
+        .sys-header { display: flex; align-items: center; gap: 15px; width: 100%; margin-bottom: 20px; }
+        
+        .sys-icon { 
+            width: 40px; height: 40px; fill: var(--text-muted); 
+            transition: 0.3s;
+        }
+        .sys-card:hover .sys-icon { fill: var(--accent); transform: scale(1.1); filter: drop-shadow(0 0 10px var(--accent-glow)); }
+        
+        .sys-title { font-family: var(--font-head); font-size: 18px; color: #fff; text-transform: uppercase; letter-spacing: 1px; }
+        
+        .sys-desc { 
+            font-family: var(--font-body); font-size: 14px; color: var(--text-muted); line-height: 1.6;
+            opacity: 0; transform: translateY(20px); transition: 0.3s ease-in-out;
+        }
+        .sys-card:hover .sys-desc { opacity: 1; transform: translateY(0); transition-delay: 0.1s; }
+
+        .sys-card::after { content: '+'; position: absolute; top: 10px; right: 15px; color: var(--border); font-family: var(--font-tech); transition: 0.3s; }
+        .sys-card:hover::after { color: var(--accent); transform: rotate(90deg); }
+
+        .why-section { padding-bottom: 150px; }
+        .cyber-accordion { display: flex; height: 500px; gap: 10px; width: 100%; }
+        
+        .acc-item {
+            flex: 1; position: relative; overflow: hidden;
+            background: #0f0f0f; border: 1px solid var(--border); border-radius: 20px;
+            transition: flex 0.6s cubic-bezier(0.16, 1, 0.3, 1), background 0.4s;
+            cursor: pointer; display: flex; flex-direction: column; padding: 30px;
+        }
+        .acc-item:hover, .acc-item.active { flex: 3.5; background: linear-gradient(135deg, #111 0%, #050505 100%); border-color: var(--accent); }
+        
+        .acc-bg-icon { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-20deg); font-size: 150px; color: rgba(255,255,255,0.02); pointer-events: none; transition: 0.6s; font-family: var(--font-head); }
+        .acc-item:hover .acc-bg-icon, .acc-item.active .acc-bg-icon { color: rgba(225, 29, 72, 0.05); transform: translate(-20%, -50%) rotate(0deg); }
+
+        .acc-num { font-family: var(--font-tech); color: var(--accent); font-size: 14px; position: absolute; top: 30px; left: 50%; transform: translateX(-50%); transition: 0.5s; }
+        .acc-head { font-family: var(--font-head); font-size: 24px; text-transform: uppercase; writing-mode: vertical-rl; text-orientation: mixed; transform: rotate(180deg); position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%) rotate(180deg); transition: 0.5s; margin: 0; white-space: nowrap; }
+
+        .acc-item:hover .acc-num, .acc-item.active .acc-num { top: 30px; left: 30px; transform: none; }
+        .acc-item:hover .acc-head, .acc-item.active .acc-head { writing-mode: horizontal-tb; transform: none; bottom: auto; top: 60px; left: 30px; font-size: 42px; width: auto; }
+
+        .acc-desc { position: absolute; bottom: 30px; left: 30px; max-width: 400px; opacity: 0; transform: translateY(20px); transition: 0.5s 0.1s; font-size: 15px; color: var(--text-muted); line-height: 1.6; }
+        .acc-item:hover .acc-desc, .acc-item.active .acc-desc { opacity: 1; transform: translateY(0); }
+        
+        .acc-code { position: absolute; top: 50%; right: 30px; transform: translateY(-50%) translateX(50px); width: 280px; background: rgba(0,0,0,0.8); padding: 20px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); font-family: var(--font-tech); font-size: 11px; color: #ccc; opacity: 0; transition: 0.5s 0.2s; }
+        .acc-item:hover .acc-code, .acc-item.active .acc-code { opacity: 1; transform: translateY(-50%) translateX(0); }
+
+        .workflow-sec { padding: 100px 0; background: var(--bg-surface); border-block: 1px solid var(--border); }
+        
+        .timeline-wrapper { 
+            display: flex; justify-content: space-between; position: relative; margin-top: 80px; 
+        }
+        .timeline-line {
+            position: absolute; top: 30px; left: 50px; right: 50px; height: 2px;
+            background: #222; z-index: 0;
+        }
+        .timeline-line-active {
+            position: absolute; top: 30px; left: 50px; height: 2px; width: 0%;
+            background: var(--accent); z-index: 1; box-shadow: 0 0 15px var(--accent);
+            transition: width 1.5s ease-out;
+        }
+
+        .timeline-step { 
+            position: relative; z-index: 2; width: 30%; text-align: center; opacity: 0; transform: translateY(20px);
+        }
+        
+        .tl-node {
+            width: 60px; height: 60px; background: var(--bg-deep); border: 2px solid var(--border);
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 30px; font-family: var(--font-head); font-size: 24px; color: var(--text-muted);
+            transition: 0.4s; position: relative;
+        }
+        .timeline-step:hover .tl-node { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 20px rgba(225,29,72,0.4); transform: scale(1.1); }
+        
+        .tl-content h3 { font-family: var(--font-head); font-size: 24px; text-transform: uppercase; margin-bottom: 10px; }
+        .tl-content p { font-size: 14px; color: var(--text-muted); line-height: 1.6; }
+
+        .testi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px; margin-top: 50px; }
+        .testi-card { background: #111; padding: 30px; border-radius: 12px; border: 1px solid var(--border); transition: 0.3s; }
+        .testi-card:hover { transform: translateY(-5px); border-color: var(--accent); }
+        .t-head { display: flex; align-items: center; gap: 15px; margin-bottom: 20px; }
+        .t-av { width: 45px; height: 45px; background: #222; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+        .t-badge { font-size: 10px; font-family: var(--font-tech); color: var(--accent); border: 1px solid var(--accent); padding: 2px 6px; border-radius: 4px; }
+
+        footer { padding: 100px 0 60px; border-top: 1px solid var(--border); background: var(--bg-deep); position: relative; z-index: 5; }
+        .footer-content { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; align-items: center; margin-bottom: 60px; }
+        
+        .footer-brand h2 { font-family: var(--font-head); font-size: 60px; line-height: 1; color: #fff; margin-bottom: 10px; }
+        .footer-brand h2 span { color: var(--accent); }
+        .footer-tagline { font-family: var(--font-tech); color: var(--text-muted); letter-spacing: 2px; text-transform: uppercase; }
+        
+        .footer-links { display: flex; gap: 40px; justify-content: flex-end; }
+        .f-link { font-family: var(--font-head); font-size: 18px; color: #fff; text-transform: uppercase; transition: 0.3s; cursor: pointer; }
+        .f-link:hover { color: var(--accent); }
+        
+        .footer-bottom { border-top: 1px solid var(--border); padding-top: 30px; display: flex; justify-content: space-between; align-items: center; font-family: var(--font-tech); font-size: 12px; color: var(--text-muted); }
+
+        @media (max-width: 1024px) {
+            .cyber-accordion { flex-direction: column; height: auto; }
+            .acc-item { min-height: 100px; flex: none; width: 100%; }
+            .acc-item:hover, .acc-item.active { flex: none; height: 300px; }
+            .acc-item:not(:hover):not(.active) .acc-head { writing-mode: horizontal-tb; transform: none; position: static; margin-bottom: 10px; }
+            .acc-item:not(:hover):not(.active) .acc-num { position: static; transform: none; }
+            .acc-code { display: none; }
+            .acc-desc { position: static; transform: none; opacity: 1; max-width: 100%; }
+            .footer-content { grid-template-columns: 1fr; text-align: center; }
+            .footer-links { justify-content: center; }
+        }
+        @media (max-width: 768px) {
+            h1 { font-size: 3.5rem; }
+            .platform-wrapper, .steps-grid, .testi-grid, .sys-grid { grid-template-columns: 1fr; }
+            .cursor-dot, .cursor-circle { display: none; }
+            .footer-brand h2 { font-size: 40px; }
+            
+            .timeline-wrapper { flex-direction: column; gap: 40px; margin-top: 40px; }
+            .timeline-line, .timeline-line-active { display: none; }
+            .timeline-step { width: 100%; opacity: 1; transform: none; display: flex; text-align: left; gap: 20px; align-items: center; }
+            .tl-node { margin: 0; flex-shrink: 0; }
+        }
+        
+        .gsap-reveal { opacity: 0; transform: translateY(30px); } 
+    
+    .avatar-wrapper{
+position:relative;
+width:140px;
+height:140px;
+margin:0 auto 30px auto;
+}
+
+.profile-gif{
+width:120px;
+height:120px;
+border-radius:50%;
+object-fit:cover;
+position:absolute;
+top:50%;
+left:50%;
+transform:translate(-50%,-50%);
+border:3px solid #ff6183;
+box-shadow:0 0 25px rgba(250,107,138,0.9);
+z-index:2;
+}
+
+.avatar-ring{
+position:absolute;
+top:0;
+left:0;
+width:140px;
+height:140px;
+border-radius:50%;
+border:2px solid rgba(255,97,131,0.5);
+animation:avatarPulse 2.5s infinite;
+}
+
+@keyframes avatarPulse{
+0%{transform:scale(1);opacity:1;}
+70%{transform:scale(1.4);opacity:0;}
+100%{transform:scale(1.4);opacity:0;}
+}
+
+
+    </style>
+
+
+</head>
+<body>
+     
+    
+
+    <div class="bg-grid"></div>
+
+    <div class="cursor-dot"></div>
+    <div class="cursor-circle"></div>
+    <div class="cursor-tooltip" id="tooltip"></div>
+
+    <div class="loader-overlay" id="loader">
+        <div class="loader-text font-oswald" id="loadPerc">0%</div>
+        <div style="font-family:var(--font-tech); color:var(--text-muted); letter-spacing:2px; margin-bottom:10px;">BOOTING SYSTEM...</div>
+        <div class="loader-bar"><div class="loader-fill" id="loadBar"></div></div>
+    </div>
+
+    <div class="layer-preflight" id="preflight">
+        <div class="spinner"></div>
+        <div class="font-mono" style="color:#aaa; letter-spacing:2px;" id="preflightTxt">CHECKING...</div>
+    </div>
+    <div class="layer-terminal" id="terminal">
+        <div id="termOut"></div>
+    </div>
+
+    <section class="hero">
+        <div class="hero-glow-center"></div>
+        <div class="container text-center">
+            <div class="avatar-wrapper gsap-reveal">
+    <div class="avatar-ring"></div>
+    <img src="profile.gif" class="profile-gif">
+</div>
+            <div class="brand-tag gsap-reveal">SA-MP SSRP HELPER V1.1</div>
+            
+            <h1 class="gsap-reveal">
+                EDIT SSRP<br>
+                <span class="text-crimson">SAT-SET TANPA RIBET</span>
+            </h1>
+            
+            <p class="hero-sub gsap-reveal">
+                Tools andalan buat lu yang pengen hasil edit SSRP KEREN tanpa perlu buka Photoshop berat. Upload, paste chatlog, kelar. Sekali klik langsung jadi anak rp eliterss.
+              </p>
+
+            <div class="platform-wrapper gsap-reveal">
+                <div class="plat-card" data-tooltip="MODE: DESKTOP MODE">
+                    <div class="plat-icon"><svg viewBox="0 0 24 24"><path d="M20 18c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z"/></svg></div>
+                    <h3>Desktop PC</h3>
+                    <p>Mode Full Power. Multi-layer, control penuh, preview real-time buat yang perfeksionis.</p>
+                    <button class="btn-action" onclick="runBoot('ssrphelper.html', 'PC_WORKSTATION')">
+                        GAS KE DESKTOP
+                        <svg style="width:16px; fill:currentColor" viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg>
+                    </button>
+                </div>
+                <div class="plat-card" data-tooltip="MODE: MODE ANDROID">
+                    <div class="plat-icon"><svg viewBox="0 0 24 24"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></div>
+                    <h3>Mobile / HP</h3>
+                    <p>Mode Ringan. UI khusus layar kecil Ngedit sambil rebahan, HP kentang aman.</p>
+                    <button class="btn-action" onclick="runBoot('android_v.html', 'MOBILE_DEVICE')">
+                        GAS KE ANDROID
+                        <svg style="width:16px; fill:currentColor" viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="marquee-strip">
+        <div class="marquee-content">
+            <span class="marquee-txt">ELITE ROLEPLAY TOOL <span>|</span></span>
+            <span class="marquee-txt">NO WATERMARK <span>|</span></span>
+            <span class="marquee-txt">AUTO COLOR DETECT <span>|</span></span>
+            <span class="marquee-txt">FAST RENDER <span>|</span></span>
+            <span class="marquee-txt">ELITE ROLEPLAY TOOL <span>|</span></span>
+            <span class="marquee-txt">NO WATERMARK <span>|</span></span>
+            <span class="marquee-txt">AUTO COLOR DETECT <span>|</span></span>
+            <span class="marquee-txt">FAST RENDER <span>|</span></span>
+        </div>
+    </div>
+
+    <section class="features-sec container gsap-reveal-scroll">
+        <h2 class="section-title">FITUR <span class="text-crimson">GACOR</span></h2>
+        
+        <div class="sys-grid">
+            <div class="sys-card" data-tooltip="SYS: ZONA">
+                <div class="sys-header">
+                    <svg class="sys-icon" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+                    <span class="sys-title">Multi-Zone Chatlog System</span>
+                </div>
+                <div class="sys-desc">sudah support berbagai lokasi untuk masukin chatlog dan kamu bsia sesukaa kamu masukin dimana sajaa</div>
+            </div>
+
+            <div class="sys-card" data-tooltip="SYS: AUTO">
+                <div class="sys-header">
+                    <svg class="sys-icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                    <span class="sys-title">AUTO DETECT</span>
+                </div>
+                <div class="sys-desc">Intelligent Parser yang membaca /me, /do, dan radio chat secara otomatis. Cukup paste, warna langsung jadi.</div>
+            </div>
+
+            <div class="sys-card" data-tooltip="SYS: CLEAN">
+                <div class="sys-header">
+                    <svg class="sys-icon" viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+                    <span class="sys-title">CLEANER</span>
+                </div>
+                <div class="sys-desc">Fitur Auto-Cleaner akan menghapus timestamp [HH:MM:SS] yang mengganggu secara instan.</div>
+            </div>
+
+            <div class="sys-card" data-tooltip="SYS: SAFE">
+                <div class="sys-header">
+                    <svg class="sys-icon" viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
+                    <span class="sys-title">PRIVACY SHIELD</span>
+                </div>
+                <div class="sys-desc">Client-side only. Gambar Anda tidak pernah meninggalkan perangkat Anda. 100% Aman dan Privat.</div>
+            </div>
+
+            <div class="sys-card" data-tooltip="SYS: 4K">
+                <div class="sys-header">
+                    <svg class="sys-icon" viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
+                    <span class="sys-title">PIXEL PERFECT</span>
+                </div>
+                <div class="sys-desc">Rendering Canvas High Definition. Text tidak akan pecah (blur) meskipun di-zoom di forum.</div>
+            </div>
+
+            <div class="sys-card" data-tooltip="SYS: DRAG">
+                <div class="sys-header">
+                    <svg class="sys-icon" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zM7 10h2v7H7zm4-3h2v10h-2zm4 6h2v4h-2z"/></svg>
+                    <span class="sys-title">BULK EDIT</span>
+                </div>
+                <div class="sys-desc">Drag & Drop 20 gambar sekaligus? Bisa. Hemat waktu editing, lebih banyak waktu roleplay.</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="why-section container gsap-reveal-scroll" id="accordionSection">
+        <h2 class="section-title">KENAPA HARUS SSRP<span class="text-crimson">HELPER?</span></h2>
+        
+        <div class="cyber-accordion">
+            <div class="acc-item active" data-tooltip="FEATURE: AUTO">
+                <div class="acc-bg-icon">01</div>
+                <div class="acc-content">
+                    <span class="acc-num">01 | INTELLIGENCE</span>
+                    <h3 class="acc-head">AUTO COLOR</h3>
+                    <p class="acc-desc">Gak perlu ngafalin kode hex. Sistem otomatis mendeteksi /me, /do, /low dan radio chat. Cukup paste chatlog, sistem yang kerja.</p>
+                </div>
+                <div class="acc-code">
+                    <div style="color:#e11d48">{FF0000}* Andi reaches for radio</div>
+                    <div style="color:#a855f7">{Do} A radio is visible</div>
+                    <div style="color:#00ff41">Status: DETECTED</div>
+                </div>
+            </div>
+
+            <div class="acc-item" data-tooltip="FEATURE: SECURITY">
+                <div class="acc-bg-icon">02</div>
+                <div class="acc-content">
+                    <span class="acc-num">02 | SECURITY</span>
+                    <h3 class="acc-head">PRIVACY AMAN</h3>
+                    <p class="acc-desc">Proses client-side sepenuhnya. Screenshot lu gak pernah di-upload ke server manapun. 100% aman di device lu sendiri.</p>
+                </div>
+                <div class="acc-code">
+                    <div>SERVER_UPLOAD: <span style="color:#e11d48">FALSE</span></div>
+                    <div>LOCAL_PROCESS: <span style="color:#00ff41">TRUE</span></div>
+                    <div>ENCRYPTION: AES-256</div>
+                </div>
+            </div>
+
+            <div class="acc-item" data-tooltip="FEATURE: SPEED">
+                <div class="acc-bg-icon">03</div>
+                <div class="acc-content">
+                    <span class="acc-num">03 | PERFORMANCE</span>
+                    <h3 class="acc-head">ANTI LEMOT</h3>
+                    <p class="acc-desc">Dibangun dengan Vanilla JS tanpa framework berat. Jalan mulus di laptop kentang atau HP RAM 2GB sekalipun.</p>
+                </div>
+                <div class="acc-code">
+                    <div>FPS: 60</div>
+                    <div>RENDER_TIME: 12ms</div>
+                    <div>MEMORY: LOW</div>
+                </div>
+            </div>
+
+            <div class="acc-item" data-tooltip="FEATURE: HD">
+                <div class="acc-bg-icon">04</div>
+                <div class="acc-content">
+                    <span class="acc-num">04 | QUALITY</span>
+                    <h3 class="acc-head">HD EXPORT</h3>
+                    <p class="acc-desc">Hasil render tajam (Pixel Perfect). Font tidak pecah saat di-zoom di forum. Standar High Quality Roleplay.</p>
+                </div>
+                 <div class="acc-code">
+                    <div>OUTPUT: PNG</div>
+                    <div>QUALITY: 100%</div>
+                    <div>ANTI_ALIAS: ON</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="workflow-sec gsap-reveal-scroll">
+        <div class="container">
+            <h2 class="section-title">WORKFLOW <span class="text-crimson">SAT-SET</span></h2>
+            
+            <div class="timeline-wrapper">
+                <div class="timeline-line"></div>
+                <div class="timeline-line-active"></div>
+                
+                <div class="timeline-step">
+                    <div class="tl-node">01</div>
+                    <div class="tl-content">
+                        <h3>MASUKIN GAMBAR</h3>
+                        <p>Drag & drop screenshot lu dari folder GTA. Bisa langsung banyak, gak usah satu-satu.</p>
+                    </div>
+                </div>
+                
+                <div class="timeline-step">
+                    <div class="tl-node">02</div>
+                    <div class="tl-content">
+                        <h3>TEMPEL CHATLOG</h3>
+                        <p>Copy chatlog, paste di sini. Sistem otomatis bersihin timestamp & kasih warna roleplay.</p>
+                    </div>
+                </div>
+                
+                <div class="timeline-step">
+                    <div class="tl-node">03</div>
+                    <div class="tl-content">
+                        <h3>SEDOT HASILNYA</h3>
+                        <p>Download PNG HD atau upload langsung. Siap pamer di thread faction.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="container gsap-reveal-scroll" style="padding:100px 24px;">
+        <h2 class="section-title">KATA <span class="text-crimson">MEREKA</span></h2>
+        <div class="testi-grid">
+            <div class="testi-card">
+                <div class="t-head">
+                    <div class="t-av" style="background:linear-gradient(135deg, #e11d48, #881337)">A</div>
+                    <div>
+                        <h4 style="font-family:var(--font-head)">Agus_Knalpot</h4>
+                        <span class="t-badge">FnG</span>
+                    </div>
+                </div>
+                <p style="color:#aaa; font-style:italic; font-size:14px;">"Gila sih, biasanya ngedit ssrp 30 menit di PS, pake ini cuma 2 menit kelar semua scene."</p>
+            </div>
+            <div class="testi-card">
+                <div class="t-head">
+                    <div class="t-av" style="background:linear-gradient(135deg, #2563eb, #1e3a8a)">S</div>
+                    <div>
+                        <h4 style="font-family:var(--font-head)">Siti_Racing</h4>
+                        <span class="t-badge">FnG</span>
+                    </div>
+                </div>
+                <p style="color:#aaa; font-style:italic; font-size:14px;">"Fitur mobile-nya ngebantu banget pas lagi gak buka PC. UI-nya enak, tombolnya gede."</p>
+            </div>
+            <div class="testi-card">
+                <div class="t-head">
+                    <div class="t-av" style="background:linear-gradient(135deg, #10b981, #064e3b)">U</div>
+                    <div>
+                        <h4 style="font-family:var(--font-head)">Udin_Jago</h4>
+                        <span class="t-badge">FnG</span>
+                    </div>
+                </div>
+                <p style="color:#aaa; font-style:italic; font-size:14px;">"Warnanya akurat. Gw gak perlu lagi ngapal kode warna hex aneh-aneh. Tinggal copas chatlog."</p>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <h2>SSRP<span>HELPER</span></h2>
+                    <p class="footer-tagline">SSRPHELPER V1.4.0 RELEASE</p>
+                </div>
+                <div class="footer-links">
+                    <div class="f-link">GUIDE</div>
+                    <div class="f-link">PRIVACY</div>
+                    <div class="f-link">SUPPORT</div>
+                    <div class="f-link" onclick="window.open('https://..io/', '_blank')">PUDDINGMILKI</div>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <div>&copy; 2025 PUDDINGMILKI </div>
+                <div>DIBUAT UNTUK ROLEPLAYER SEJATI</div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const loader = document.getElementById('loader');
+        const loadBar = document.getElementById('loadBar');
+        const loadTxt = document.getElementById('loadPerc');
+        let progress = 0;
+
+        const interval = setInterval(() => {
+            progress += Math.floor(Math.random() * 5) + 2;
+            if(progress > 100) progress = 100;
+            loadBar.style.width = progress + '%';
+            loadTxt.innerText = progress + '%';
+            if(progress === 100) {
+                clearInterval(interval);
+                gsap.to(loader, { 
+                    yPercent: -100, 
+                    duration: 1, 
+                    ease: "expo.inOut", 
+                    onComplete: initSite 
+                });
+            }
+        }, 30);
+
+        gsap.registerPlugin(ScrollTrigger);
+
+        function initSite() {
+            gsap.fromTo(".gsap-reveal", 
+                { y: 50, opacity: 0 }, 
+                { y: 0, opacity: 1, duration: 1, stagger: 0.15, ease: "power3.out" }
+            );
+
+            gsap.utils.toArray('.gsap-reveal-scroll').forEach(section => {
+                gsap.fromTo(section, 
+                    { y: 50, opacity: 0 },
+                    {
+                        scrollTrigger: { trigger: section, start: "top 85%" },
+                        y: 0, opacity: 1, duration: 1, ease: "power2.out"
+                    }
+                );
+            });
+            
+            gsap.fromTo(".sys-card", 
+                { y: 30, opacity: 0 },
+                {
+                    scrollTrigger: { trigger: ".features-sec", start: "top 80%" },
+                    y: 0, opacity: 1, duration: 0.5, stagger: 0.1, ease: "back.out(1.7)"
+                }
+            );
+
+            gsap.to(".timeline-line-active", {
+                width: "100%",
+                scrollTrigger: { trigger: ".workflow-sec", start: "top 60%", end: "bottom 80%", scrub: 1 }
+            });
+            gsap.to(".timeline-step", {
+                y: 0, opacity: 1, stagger: 0.3,
+                scrollTrigger: { trigger: ".workflow-sec", start: "top 60%" }
+            });
+        }
+
+        const accordionContainer = document.querySelector('.cyber-accordion');
+        const accItems = document.querySelectorAll('.acc-item');
+
+        accItems.forEach(item => {
+            item.addEventListener('mouseenter', () => {
+                accItems.forEach(i => i.classList.remove('active'));
+                item.classList.add('active');
+            });
+        });
+        accordionContainer.addEventListener('mouseleave', () => {
+            accItems.forEach(i => i.classList.remove('active'));
+        });
+
+        const cursorDot = document.querySelector('.cursor-dot');
+        const cursorCircle = document.querySelector('.cursor-circle');
+        const tooltip = document.getElementById('tooltip');
+
+        window.addEventListener('mousemove', (e) => {
+            gsap.to(cursorDot, { x: e.clientX, y: e.clientY, duration: 0.1 });
+            gsap.to(cursorCircle, { x: e.clientX, y: e.clientY, duration: 0.3 });
+
+            const hovered = document.elementFromPoint(e.clientX, e.clientY);
+            const tooltipText = hovered?.closest('[data-tooltip]')?.getAttribute('data-tooltip');
+
+            if(tooltipText) {
+                tooltip.innerText = tooltipText;
+                tooltip.classList.add('active');
+                tooltip.style.left = (e.clientX + 15) + 'px';
+                tooltip.style.top = (e.clientY + 15) + 'px';
+                cursorCircle.style.borderColor = "var(--accent)";
+                cursorCircle.style.width = "50px"; cursorCircle.style.height = "50px";
+                cursorCircle.style.background = "rgba(255,255,255,0.05)";
+            } else {
+                tooltip.classList.remove('active');
+                cursorCircle.style.borderColor = "rgba(255,255,255,0.3)";
+                cursorCircle.style.width = "40px"; cursorCircle.style.height = "40px";
+                cursorCircle.style.background = "transparent";
+            }
+        });
+
+        function runBoot(url, mode) {
+            const pre = document.getElementById('preflight');
+            const txt = document.getElementById('preflightTxt');
+            const term = document.getElementById('terminal');
+            const out = document.getElementById('termOut');
+            
+            pre.style.display = 'flex';
+            let steps = ["CHECKING GPU...", "MEMORY OK...", "OPTIMIZING...", "READY."];
+            let i = 0;
+            
+            let t = setInterval(() => {
+                if(i < steps.length) {
+                    txt.innerText = steps[i];
+                    i++;
+                } else {
+                    clearInterval(t);
+                    pre.style.display = 'none';
+                    term.style.display = 'block';
+                    runTerm(url, mode, out);
+                }
+            }, 500);
+        }
+
+        function runTerm(url, mode, container) {
+            container.innerHTML = '';
+            const logs = [`> TARGET: ${mode}`, `> INITIALIZING...`, `> SECURITY BYPASS...`, `> ACCESS GRANTED.`];
+            let k = 0;
+            function line() {
+                if(k < logs.length) {
+                    let d = document.createElement('div'); d.innerText = logs[k]; d.style.marginBottom = '5px';
+                    container.appendChild(d); k++; setTimeout(line, 150);
+                } else { setTimeout(() => window.location.href = url, 500); }
+            }
+            line();
+        }
+
+        
+    </script>
+</body>
+</html>
+
+
+
